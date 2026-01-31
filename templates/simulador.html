@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+
+{% block title %}Caja de Herramientas - Simulador Financiero{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <div class="header-content" style="text-align: center; margin-bottom: 3rem;">
+            <h2 style="font-size: 2.5rem; color: #2c3e50; margin-bottom: 0.5rem;">Caja de Herramientas Financieras</h2>
+            <p style="color: #666; max-width: 700px; margin: 0 auto;">Todo lo que necesitas para tomar decisiones inteligentes, desde cálculos rápidos hasta proyecciones a detalle.</p>
+        </div>
+
+        <!-- Mini-Tools Section -->
+        <div class="tool-section-header">
+            <h3><i class="fas fa-bolt"></i> Cálculos Rápidos</h3>
+            <p>Respuestas inmediatas para preguntas específicas.</p>
+        </div>
+        
+        <div class="mini-tools-grid">
+            <a href="/herramientas/punto-equilibrio" class="mini-tool-card">
+                <div class="icon"><i class="fas fa-balance-scale"></i></div>
+                <div>
+                    <h4>Punto de Equilibrio</h4>
+                    <p>¿Cuánto debo vender para cubrir mis costos?</p>
+                </div>
+            </a>
+            <a href="/herramientas/margen-precio" class="mini-tool-card">
+                <div class="icon"><i class="fas fa-tag"></i></div>
+                <div>
+                    <h4>Precio y Margen</h4>
+                    <p>Calcula el precio ideal para tu rentabilidad.</p>
+                </div>
+            </a>
+            <a href="/herramientas/credito-rapido" class="mini-tool-card">
+                <div class="icon"><i class="fas fa-calculator"></i></div>
+                <div>
+                    <h4>Cuota de Crédito</h4>
+                    <p>Simula un préstamo en segundos.</p>
+                </div>
+            </a>
+            <a href="/herramientas/roi-cac" class="mini-tool-card">
+                <div class="icon"><i class="fas fa-chart-pie"></i></div>
+                <div>
+                    <h4>ROI y CAC</h4>
+                    <p>Métricas de marketing e inversión.</p>
+                </div>
+            </a>
+        </div>
+
+        <!-- Full Simulators Section -->
+        <div class="tool-section-header" style="margin-top: 4rem;">
+            <h3><i class="fas fa-project-diagram"></i> Análisis a Profundidad</h3>
+            <p>Modelos robustos para una visión completa de tu negocio.</p>
+        </div>
+
+        <div class="mini-tools-grid">
+            <!-- Basic Simulator -->
+            <a href="/simulador/basico" class="mini-tool-card robustness-high">
+                <div class="icon"><i class="fas fa-file-invoice-dollar"></i></div>
+                <div>
+                    <h4>Análisis Express (Básico)</h4>
+                    <p>Validación rápida de viabilidad de tu idea inicial con métricas clave.</p>
+                </div>
+            </a>
+
+            <!-- Advanced Simulator -->
+            <a href="/simulador/negocio" class="mini-tool-card robustness-high">
+                <div class="icon"><i class="fas fa-chart-line"></i></div>
+                <div>
+                    <h4>Estructura de Negocio (Pro)</h4>
+                    <p>Análisis detallado por producto y proyección de flujo de caja a 12 meses.</p>
+                </div>
+            </a>
+
+            <!-- Credit Simulator -->
+            <a href="/simulador/credito" class="mini-tool-card robustness-high">
+                <div class="icon"><i class="fas fa-hand-holding-dollar"></i></div>
+                <div>
+                    <h4>Simulador de Crédito Detallado</h4>
+                    <p>Evaluación técnica de amortización (Francés/Alemán) y endeudamiento.</p>
+                </div>
+            </a>
+        </div>
+
+        <!-- Recent Simulations Section -->
+        {% if current_user.is_authenticated and recent_simulations %}
+        <div class="tool-section-header" style="margin-top: 4rem;">
+            <h3><i class="fas fa-history"></i> Mis Simulaciones Recientes</h3>
+            <p>Accede rápidamente a tus últimos análisis guardados.</p>
+        </div>
+
+        <div class="recent-sims-container">
+            <div class="recent-sims-grid">
+                {% for sim in recent_simulations %}
+                <div class="sim-preview-card">
+                    <div class="sim-info">
+                        <strong>{{ sim.business_name }}</strong>
+                        <span class="sim-meta">{{ sim.month }} - {{ sim.created_at.strftime('%d/%m/%y') }}</span>
+                        <div class="sim-result {{ 'profit' if sim.net_profit > 0 else 'loss' }}">
+                            ${{ "{:,.2f}".format(sim.net_profit) }}
+                        </div>
+                    </div>
+                    <div class="sim-actions">
+                        <a href="{{ '/simulador/negocio' if sim.is_pro else '/simulador/basico' }}?load={{ sim.id }}" class="btn-load-sim" title="Cargar simulación">
+                            <i class="fas fa-external-link-alt"></i> Cargar
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <div style="text-align: center; margin-top: 1.5rem;">
+                <a href="{{ url_for('main.dashboard') }}" class="btn-secondary btn-small">Ver todo mi historial <i class="fas fa-chevron-right"></i></a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<style>
+    .recent-sims-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+    }
+    .sim-preview-card {
+        background: white;
+        border: 1px solid #e1e8ed;
+        border-radius: 12px;
+        padding: 1.2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: transform 0.2s;
+    }
+    .sim-preview-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+    .sim-info {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+    }
+    .sim-info strong {
+        color: #2c3e50;
+        font-size: 1.05rem;
+    }
+    .sim-meta {
+        color: #7f8c8d;
+        font-size: 0.85rem;
+    }
+    .sim-result {
+        font-weight: bold;
+        font-size: 0.95rem;
+        margin-top: 0.3rem;
+    }
+    .sim-result.profit { color: #27ae60; }
+    .sim-result.loss { color: #e74c3c; }
+
+    .btn-load-sim {
+        background: #f0f7ff;
+        color: #3498db;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: 0.85rem;
+        font-weight: 600;
+        transition: all 0.2s;
+        border: 1px solid transparent;
+    }
+    .btn-load-sim:hover {
+        background: #3498db;
+        color: white;
+    }
+
+    .tool-section-header {
+        margin-bottom: 2rem;
+        border-bottom: 2px solid #f0f2f5;
+        padding-bottom: 1rem;
+    }
+    .tool-section-header h3 {
+        color: #2c3e50;
+        margin-bottom: 0.2rem;
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+    }
+    .tool-section-header i { color: #3498db; }
+    .tool-section-header p { color: #7f8c8d; font-size: 0.95rem; }
+
+    .mini-tools-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 1.5rem;
+    }
+    .mini-tool-card {
+        background: #f8fbfe;
+        border: 1px solid #e1e8ed;
+        border-radius: 12px;
+        padding: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+        text-decoration: none;
+        transition: all 0.3s ease;
+    }
+    .mini-tool-card:hover {
+        background: white;
+        border-color: #3498db;
+        box-shadow: 0 4px 12px rgba(52, 152, 219, 0.1);
+        transform: translateY(-2px);
+    }
+    .mini-tool-card .icon {
+        background: #3498db;
+        color: white;
+        min-width: 50px;
+        height: 50px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.4rem;
+    }
+    .mini-tool-card h4 {
+        color: #2c3e50;
+        margin: 0 0 0.2rem 0;
+        font-size: 1.1rem;
+    }
+    .mini-tool-card p {
+        color: #666;
+        margin: 0;
+        font-size: 0.85rem;
+        line-height: 1.3;
+    }
+
+    /* Enhanced styles for Full Simulators */
+    .mini-tool-card.robustness-high {
+        background: white;
+        border-left: 4px solid #3498db;
+    }
+    .mini-tool-card.featured-tool {
+        border-color: #3498db;
+        background: #f0f7ff;
+    }
+    .badge-mini {
+        background: #3498db;
+        color: white;
+        font-size: 0.65rem;
+        padding: 0.1rem 0.5rem;
+        border-radius: 10px;
+        vertical-align: middle;
+        margin-left: 0.5rem;
+        font-weight: bold;
+        text-transform: uppercase;
+    }
+</style>
+{% endblock %}

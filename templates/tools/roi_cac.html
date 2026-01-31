@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}ROI y CAC - Herramientas{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <nav aria-label="breadcrumb" style="margin-bottom: 2rem;">
+            <ol style="display: flex; list-style: none; padding: 0; color: #666; font-size: 0.9rem;">
+                <li><a href="/simulador" style="color: #3498db; text-decoration: none;">Caja de Herramientas</a></li>
+                <li style="margin: 0 0.5rem;">/</li>
+                <li style="color: #2c3e50;">ROI y CAC</li>
+            </ol>
+        </nav>
+
+        <div class="tool-card">
+            <div class="tool-header">
+                <i class="fas fa-chart-pie"></i>
+                <div>
+                    <h2>Métricas de Crecimiento</h2>
+                    <p>Evalúa la eficiencia de tus inversiones y el costo de captar nuevos clientes.</p>
+                </div>
+            </div>
+
+            <div class="tool-grid">
+                <!-- ROI Section -->
+                <div class="tool-module">
+                    <h3 class="module-title">Retorno de Inversión (ROI)</h3>
+                    <div class="form-group">
+                        <label>Utilidad Generada ($)</label>
+                        <input type="number" id="profit" placeholder="Ej: 500000" class="input-light">
+                    </div>
+                    <div class="form-group">
+                        <label>Inversión Realizada ($)</label>
+                        <input type="number" id="investment" placeholder="Ej: 200000" class="input-light">
+                    </div>
+                    <button onclick="calculateROI()" class="btn-primary w-100">Calcular ROI</button>
+                    
+                    <div id="roiResultPanel" class="mini-result" style="display: none;">
+                        <span class="res-label">ROI:</span>
+                        <strong id="roiValue" class="res-val">--%</strong>
+                        <p id="roiText" class="res-desc"></p>
+                    </div>
+                </div>
+
+                <!-- CAC Section -->
+                <div class="tool-module">
+                    <h3 class="module-title">Costo Adquisición (CAC)</h3>
+                    <div class="form-group">
+                        <label>Gasto en Marketing ($)</label>
+                        <input type="number" id="marketing" placeholder="Ej: 1000000" class="input-light">
+                    </div>
+                    <div class="form-group">
+                        <label>Nuevos Clientes Obtenidos</label>
+                        <input type="number" id="customers" placeholder="Ej: 50" class="input-light">
+                    </div>
+                    <button onclick="calculateCAC()" class="btn-secondary w-100">Calcular CAC</button>
+
+                    <div id="cacResultPanel" class="mini-result" style="display: none;">
+                        <span class="res-label">CAC:</span>
+                        <strong id="cacValue" class="res-val">$--</strong>
+                        <p class="res-desc">Esto es lo que te cuesta traer un cliente nuevo a tu negocio.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<style>
+    .tool-card { background: white; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); padding: 2.5rem; }
+    .tool-header { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 2.5rem; border-bottom: 1px solid #eee; padding-bottom: 1.5rem; }
+    .tool-header i { font-size: 2.5rem; color: #3498db; }
+    .tool-header h2 { margin: 0; color: #2c3e50; }
+    .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; }
+    @media (max-width: 768px) { .tool-grid { grid-template-columns: 1fr; gap: 2rem; } }
+
+    .module-title { font-size: 1.2rem; color: #2c3e50; margin-bottom: 1.5rem; padding-bottom: 0.5rem; border-bottom: 2px solid #3498db; width: fit-content; }
+    .form-group { margin-bottom: 1.2rem; }
+    .form-group label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.4rem; }
+    .input-light { width: 100%; padding: 0.7rem; border: 1px solid #ddd; border-radius: 6px; }
+
+    .mini-result { margin-top: 1.5rem; padding: 1.2rem; border-radius: 8px; background: #f8f9fa; border-left: 4px solid #3498db; }
+    .res-label { font-size: 0.85rem; color: #666; display: block; }
+    .res-val { font-size: 1.5rem; color: #2c3e50; display: block; margin: 0.2rem 0; }
+    .res-desc { font-size: 0.85rem; color: #555; margin: 0; }
+</style>
+
+<script>
+async function calculateROI() {
+    const profit = document.getElementById('profit').value;
+    const investment = document.getElementById('investment').value;
+
+    const response = await fetch('/calculate/quick', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tool: 'roi-cac', profit, investment })
+    });
+    const data = await response.json();
+    
+    if (data.roi !== undefined) {
+        document.getElementById('roiResultPanel').style.display = 'block';
+        document.getElementById('roiValue').innerText = data.roi + '%';
+        
+        let text = '';
+        if (data.roi > 100) text = '¡Excelente! Has recuperado tu inversión y ganado el mismo monto adicional.';
+        else if (data.roi > 0) text = 'Resultado positivo. Estás ganando sobre tu inversión.';
+        else text = 'Resultado negativo. La inversión no ha superado sus costos.';
+        document.getElementById('roiText').innerText = text;
+    }
+}
+
+async function calculateCAC() {
+    const marketing = document.getElementById('marketing').value;
+    const customers = document.getElementById('customers').value;
+
+    const response = await fetch('/calculate/quick', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tool: 'roi-cac', marketing, customers })
+    });
+    const data = await response.json();
+    
+    if (data.cac !== undefined) {
+        document.getElementById('cacResultPanel').style.display = 'block';
+        document.getElementById('cacValue').innerText = typeof data.cac === 'number' ? '$' + data.cac.toLocaleString() : data.cac;
+    }
+}
+</script>
+{% endblock %}

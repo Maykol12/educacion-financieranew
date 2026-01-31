@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Cuota de Crédito - Herramientas{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <nav aria-label="breadcrumb" style="margin-bottom: 2rem;">
+            <ol style="display: flex; list-style: none; padding: 0; color: #666; font-size: 0.9rem;">
+                <li><a href="/simulador" style="color: #3498db; text-decoration: none;">Caja de Herramientas</a></li>
+                <li style="margin: 0 0.5rem;">/</li>
+                <li style="color: #2c3e50;">Cuota de Crédito</li>
+            </ol>
+        </nav>
+
+        <div class="tool-card">
+            <div class="tool-header">
+                <i class="fas fa-calculator"></i>
+                <div>
+                    <h2>Simulador de Cuota Rápida</h2>
+                    <p>Estima el pago mensual de un préstamo comercial o personal.</p>
+                </div>
+            </div>
+
+            <div class="tool-grid">
+                <div class="tool-form">
+                    <div class="form-group">
+                        <label>Monto del Préstamo ($)</label>
+                        <input type="number" id="amount" placeholder="Ej: 10000000" class="input-light">
+                    </div>
+                    <div class="form-group">
+                        <label>Tasa Efectiva Anual (E.A. %)</label>
+                        <input type="number" id="rate" placeholder="Ej: 25.5" class="input-light">
+                        <small>La tasa que te informa el banco anualmente.</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Plazo (Meses)</label>
+                        <input type="number" id="term" placeholder="Ej: 24" class="input-light">
+                    </div>
+                    <button id="calculateBtn" class="btn-primary w-100">Simular Cuota</button>
+                </div>
+
+                <div class="tool-result-panel" id="resultPanel" style="display: none;">
+                    <div class="result-card primary">
+                        <span class="result-label">Cuota Mensual Estimada</span>
+                        <h3 id="paymentResult" class="result-value">--</h3>
+                        <p class="result-explanation">Incluye capital e intereses. No incluye seguros ni costos adicionales bancarios.</p>
+                    </div>
+                    
+                    <div class="stats-mini-grid">
+                        <div class="stat-box">
+                            <span class="stat-label">Tasa Mensual</span>
+                            <strong id="monthlyRate">-- %</strong>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Total Intereses</span>
+                            <strong id="totalInterest" style="color: #e74c3c;">--</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<style>
+    .tool-card { background: white; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); padding: 2.5rem; }
+    .tool-header { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 2.5rem; border-bottom: 1px solid #eee; padding-bottom: 1.5rem; }
+    .tool-header i { font-size: 2.5rem; color: #3498db; }
+    .tool-header h2 { margin: 0; color: #2c3e50; }
+    .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
+    @media (max-width: 768px) { .tool-grid { grid-template-columns: 1fr; } }
+    
+    .form-group { margin-bottom: 1.5rem; }
+    .form-group label { display: block; font-weight: 600; color: #2c3e50; margin-bottom: 0.5rem; }
+    .input-light { width: 100%; padding: 0.8rem; border: 1px solid #ddd; border-radius: 8px; font-size: 1rem; }
+    
+    .result-card.primary { background: #ebf9f5; border: 2px solid #2ecc71; border-radius: 12px; padding: 2rem; text-align: center; }
+    .result-card.primary .result-label { color: #27ae60; }
+    
+    .stats-mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; }
+    .stat-box { background: #f8f9fa; padding: 1rem; border-radius: 8px; text-align: center; border: 1px solid #eee; }
+    .stat-label { display: block; font-size: 0.8rem; color: #7f8c8d; margin-bottom: 0.3rem; }
+</style>
+
+<script>
+document.getElementById('calculateBtn').addEventListener('click', async () => {
+    const amount = parseFloat(document.getElementById('amount').value);
+    const rateEA = parseFloat(document.getElementById('rate').value);
+    const term = parseInt(document.getElementById('term').value);
+
+    // Get Monthly Rate first
+    const rateResp = await fetch('/calculate/quick', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tool: 'tasa-conversion', tasaEA: rateEA })
+    });
+    const rateData = await rateResp.json();
+    const rateMV = rateData.tasaMV;
+
+    // Calculate Payment (French System)
+    const i = rateMV / 100;
+    const payment = (amount * i) / (1 - Math.pow(1 + i, -term));
+
+    document.getElementById('resultPanel').style.display = 'block';
+    document.getElementById('paymentResult').innerText = '$' + Math.round(payment).toLocaleString();
+    document.getElementById('monthlyRate').innerText = rateMV.toFixed(2) + '%';
+    
+    const totalPaid = payment * term;
+    const interest = totalPaid - amount;
+    document.getElementById('totalInterest').innerText = '$' + Math.round(interest).toLocaleString();
+});
+</script>
+{% endblock %}

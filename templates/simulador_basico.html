@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block title %}Simulador - Simulador Financiero{% endblock %}
+
+{% block extra_head %}
+<!-- Libraries required by script.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+    /* Tool Card Layout */
+    .tool-card { background: white; border-radius: 15px; box-shadow: 0 4px 25px rgba(0,0,0,0.06); padding: 2.5rem; margin-bottom: 3rem; }
+    .tool-header { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 2.5rem; border-bottom: 1px solid #f0f0f0; padding-bottom: 1.5rem; }
+    .tool-header i { font-size: 2.5rem; color: #3498db; }
+    .tool-header h2 { margin: 0; color: #2c3e50; font-size: 1.8rem; font-weight: 700; }
+    .tool-header p { margin: 5px 0 0 0; color: #7f8c8d; font-size: 1rem; }
+    
+    .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5rem; align-items: start; }
+    @media (max-width: 1024px) { .tool-grid { grid-template-columns: 1fr; gap: 2rem; } }
+    
+    /* Tabs Styling */
+    .tabs-header { display: flex; gap: 0.2rem; margin-bottom: 2rem; border-bottom: 1px solid #eee; }
+    .tab-btn { 
+        padding: 0.8rem 1rem; 
+        border: none; 
+        background: none; 
+        color: #95a5a6; 
+        font-weight: 600; 
+        cursor: pointer; 
+        border-bottom: 3px solid transparent;
+        transition: all 0.3s;
+        font-size: 0.9rem;
+        white-space: nowrap;
+    }
+    .tab-btn:hover { color: #3498db; background: #f9f9f9; }
+    .tab-btn.active { color: #3498db; border-bottom-color: #3498db; }
+    
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; animation: slideIn 0.3s ease-out; }
+    
+    @keyframes slideIn {
+        from { opacity: 0; transform: translateX(-10px); }
+        to { opacity: 1; transform: translateX(0); }
+    }
+    
+    /* Form Elements Consistency */
+    .form-group { margin-bottom: 1.5rem; }
+    .form-group label { display: block; font-weight: 600; color: #34495e; margin-bottom: 0.6rem; font-size: 0.95rem; }
+    .input-light { width: 100%; padding: 0.8rem 1rem; border: 1px solid #dcdde1; border-radius: 8px; font-size: 1rem; color: #2f3640; transition: all 0.2s; }
+    .input-light:focus { border-color: #3498db; outline: none; box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1); }
+    
+    .error-message { color: #e84118; font-size: 0.8rem; margin-top: 0.4rem; font-weight: 500; }
+    .help-icon { cursor: help; color: #3498db; margin-left: 5px; font-size: 0.8rem; }
+    
+    .btn-small { padding: 0.6rem 1rem; font-size: 0.85rem; border-radius: 6px; cursor: pointer; border: 1px solid #dcdde1; background: white; transition: all 0.2s; }
+    .btn-small:hover { background: #f5f6fa; border-color: #3498db; color: #3498db; }
+    .w-100 { width: 100%; }
+
+    /* Results expansion */
+    .results-grid { display: grid; grid-template-columns: 1fr; gap: 2rem; }
+    .result-item.full-width { grid-column: 1 / -1; }
+</style>
+{% endblock %}
+
+{% block breadcrumb %}
+<div class="breadcrumb">
+    <div class="container">
+        <a href="/">Inicio</a> <span class="separator">/</span> <a href="/simulador">Simuladores</a> <span class="separator">/</span> <span class="current">Simulador Express</span>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+
+        <div class="tool-card">
+            <div class="tool-header">
+                <i class="fas fa-file-invoice-dollar"></i>
+                <div>
+                    <h2>Simulador Express</h2>
+                    <p>Análisis de salud financiera inmediato con categorías unificadas.</p>
+                </div>
+            </div>
+
+            <div class="tool-grid">
+                <!-- Left Column: Tabbed Form -->
+                <div class="tool-form">
+                    <form id="business-form" class="business-form" style="box-shadow: none; border: none; padding: 0;">
+                        <!-- Custom Tab Navigation -->
+                        <div class="tabs-header">
+                            <button type="button" class="tab-btn active" data-tab="tab-general">General</button>
+                            <button type="button" class="tab-btn" data-tab="tab-ingresos">Ingresos</button>
+                            <button type="button" class="tab-btn" data-tab="tab-costos">Costos y Gastos</button>
+                        </div>
+
+                        <!-- Tab contents -->
+                        <div class="tab-content-container">
+                            <!-- Tab 1: General -->
+                            <div id="tab-general" class="tab-pane active">
+                                <div class="form-group">
+                                    <label for="business-name">Nombre del Emprendimiento: <span class="help-icon" data-concept="nombre">?</span></label>
+                                    <input type="text" id="business-name" name="business-name" class="input-light" required>
+                                    <div id="error-business-name" class="error-message"></div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="sector">Sector: <span class="help-icon" data-concept="sector">?</span></label>
+                                    <select id="sector" name="sector" class="input-light" required>
+                                        <option value="">Selecciona un sector</option>
+                                        <option value="tienda">Tienda</option>
+                                        <option value="comida">Comida</option>
+                                        <option value="servicios">Servicios</option>
+                                        <option value="otro">Otro</option>
+                                    </select>
+                                    <div id="error-sector" class="error-message"></div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="month">Mes de Análisis: <span class="help-icon" data-concept="mes">?</span></label>
+                                    <select id="month" name="month" class="input-light" required>
+                                        <option value="">Selecciona un mes</option>
+                                        <option value="Enero">Enero</option>
+                                        <option value="Febrero">Febrero</option>
+                                        <option value="Marzo">Marzo</option>
+                                        <option value="Abril">Abril</option>
+                                        <option value="Mayo">Mayo</option>
+                                        <option value="Junio">Junio</option>
+                                        <option value="Julio">Julio</option>
+                                        <option value="Agosto">Agosto</option>
+                                        <option value="Septiembre">Septiembre</option>
+                                        <option value="Octubre">Octubre</option>
+                                        <option value="Noviembre">Noviembre</option>
+                                        <option value="Diciembre">Diciembre</option>
+                                    </select>
+                                    <div id="error-month" class="error-message"></div>
+                                </div>
+                            </div>
+
+                            <!-- Tab 2: Ingresos -->
+                            <div id="tab-ingresos" class="tab-pane">
+                                <div class="form-group">
+                                    <label for="income">Ingresos Mensuales Esperados ($): <span class="help-icon" data-concept="ingresos">?</span></label>
+                                    <input type="number" id="income" name="income" step="0.01" min="0" class="input-light" required>
+                                    <div id="error-income" class="error-message"></div>
+                                </div>
+                                <div class="form-group">
+                                    <label>Costos Variables Mensuales: <span class="help-icon" data-concept="costos-variables">?</span></label>
+                                    <div class="radio-group" style="display: flex; gap: 1rem; margin-bottom: 0.5rem;">
+                                        <label><input type="radio" name="variable-type" value="fixed" checked> Cantidad Fija ($)</label>
+                                        <label><input type="radio" name="variable-type" value="percentage"> Porcentaje (%)</label>
+                                    </div>
+                                    <input type="number" id="variable-costs" name="variable-costs" step="0.01" min="0" class="input-light" required>
+                                    <small id="variable-help">Ej: Materia prima, insumos (cantidad fija)</small>
+                                    <div id="error-variable-costs" class="error-message"></div>
+                                </div>
+                            </div>
+
+                            <!-- Tab 3: Costos y Gastos -->
+                            <div id="tab-costos" class="tab-pane">
+                                <div class="form-group">
+                                    <label>Costos Fijos Mensuales ($): <span class="help-icon" data-concept="costos-fijos">?</span></label>
+                                    <div class="sub-form-group" style="margin-bottom: 0.8rem; margin-left: 0;">
+                                        <label for="rent" style="font-size: 0.9rem; font-weight: normal; color: #555;">Alquiler/Local:</label>
+                                        <input type="number" id="rent" name="rent" step="0.01" min="0" value="0" class="input-light">
+                                    </div>
+                                    <div class="sub-form-group" style="margin-bottom: 0.8rem; margin-left: 0;">
+                                        <label for="utilities" style="font-size: 0.9rem; font-weight: normal; color: #555;">Servicios (agua, luz, internet):</label>
+                                        <input type="number" id="utilities" name="utilities" step="0.01" min="0" value="0" class="input-light">
+                                    </div>
+                                    <div class="sub-form-group" style="margin-bottom: 0.8rem; margin-left: 0;">
+                                        <label for="insurance" style="font-size: 0.9rem; font-weight: normal; color: #555;">Seguros:</label>
+                                        <input type="number" id="insurance" name="insurance" step="0.01" min="0" value="0" class="input-light">
+                                    </div>
+                                    <div class="sub-form-group" style="margin-bottom: 0.8rem; margin-left: 0;">
+                                        <label for="salaries" style="font-size: 0.9rem; font-weight: normal; color: #555;">Salarios Fijos:</label>
+                                        <input type="number" id="salaries" name="salaries" step="0.01" min="0" value="0" class="input-light">
+                                    </div>
+                                    <div class="total-fixed" style="background: #f8f9fa; padding: 0.8rem; border-radius: 8px; margin-top: 0.5rem; border: 1px dashed #3498db; text-align: center;">
+                                        <strong>Total Costos Fijos: $<span id="total-fixed">0.00</span></strong>
+                                    </div>
+                                    <div id="error-fixed-costs" class="error-message"></div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="expenses">Gastos Operativos Mensuales ($): <span class="help-icon" data-concept="gastos">?</span></label>
+                                    <input type="number" id="expenses" name="expenses" step="0.01" min="0" class="input-light" required>
+                                    <small>Ej: Publicidad, transporte, telefonía</small>
+                                    <div id="error-expenses" class="error-message"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-actions main-actions" style="margin-top: 2rem; display: flex; gap: 1rem;">
+                            <button type="submit" class="btn-primary" style="flex: 1;">Calcular Resultados</button>
+                            <!-- <button type="button" id="save-btn" class="btn-secondary">
+                                <i class="fas fa-save"></i> Guardar
+                            </button> -->
+                        </div>
+                        <div class="form-actions secondary-actions" style="margin-top: 1.5rem; border-top: 1px solid #eee; padding-top: 1rem; display: flex; gap: 0.5rem; justify-content: space-between; align-items: center;">
+                            <div style="display: flex; gap: 0.5rem;">
+                                <button type="button" id="new-simulation-btn" class="btn-secondary btn-small">Nueva Simulación</button>
+                                <button type="button" id="clear-btn" class="btn-secondary btn-small">Limpiar Formulario</button>
+                            </div>
+                            {% if current_user.is_authenticated %}
+                            <a href="{{ url_for('main.dashboard') }}" style="font-size: 0.85rem; color: #7f8c8d; text-decoration: none;"><i class="fas fa-history"></i> Mis otros análisis</a>
+                            {% endif %}
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Right Column: Results -->
+                <div class="tool-result-panel" id="result-panel">
+                    <div id="results" class="results" style="display: none; border: none; box-shadow: none; padding: 0;">
+                        <!-- Results will be injected here by script.js -->
+                    </div>
+                    
+
+                    <!-- Placeholder message -->
+                    <div id="initial-state-msg" style="text-align: center; color: #bdc3c7; margin-top: 5rem; padding: 2rem;">
+                        <i class="fas fa-chart-pie" style="font-size: 4rem; margin-bottom: 1.5rem; opacity: 0.2;"></i>
+                        <h4 style="color: #95a5a6; margin-bottom: 0.5rem;">Esperando Datos</h4>
+                        <p>Completa las pestañas del formulario y presiona <strong>Calcular Resultados</strong> para generar el análisis financiero.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Tab switching logic
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        const tabPanes = document.querySelectorAll('.tab-pane');
+
+        tabBtns.forEach(button => {
+            button.addEventListener('click', () => {
+                const tabId = button.getAttribute('data-tab');
+                
+                // Set active button
+                tabBtns.forEach(btn => btn.classList.remove('active'));
+                button.classList.add('active');
+                
+                // Show active pane
+                tabPanes.forEach(pane => pane.classList.remove('active'));
+                const targetPane = document.getElementById(tabId);
+                if (targetPane) targetPane.classList.add('active');
+            });
+        });
+
+        // Hide/Show initial message based on results visibility
+        const resultsDiv = document.getElementById('results');
+        const initialMsg = document.getElementById('initial-state-msg');
+        
+        if (resultsDiv && initialMsg) {
+            const observer = new MutationObserver((mutations) => {
+                mutations.forEach((mutation) => {
+                    if (mutation.attributeName === 'style') {
+                        if (resultsDiv.style.display !== 'none' && resultsDiv.style.display !== '') {
+                            initialMsg.style.display = 'none';
+                        } else {
+                            initialMsg.style.display = 'block';
+                        }
+                    }
+                });
+            });
+
+            observer.observe(resultsDiv, { attributes: true, attributeFilter: ['style'] });
+        }
+    });
+</script>
+{% endblock %}

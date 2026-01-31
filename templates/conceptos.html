@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Conceptos - Simulador Financiero{% endblock %}
+
+{% block breadcrumb %}
+<div class="breadcrumb">
+    <div class="container">
+        <a href="/">Inicio</a> <span class="separator">/</span> <span class="current">Conceptos</span>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <h2>Conceptos Financieros</h2>
+        <p>Aprende los términos básicos de finanzas para gestionar mejor tu emprendimiento.</p>
+        
+        <!-- Search Bar -->
+        <div class="search-container">
+            <form method="GET" action="{{ url_for('main.conceptos') }}" class="search-form">
+                <input type="text" name="search" value="{{ search }}" placeholder="Buscar conceptos..." class="search-input">
+                <button type="submit" class="btn btn-primary">Buscar</button>
+                {% if search %}
+                <a href="{{ url_for('main.conceptos') }}" class="btn btn-secondary">Limpiar</a>
+                {% endif %}
+            </form>
+        </div>
+        
+        <div class="concepts-grid">
+            {% for concept in concepts %}
+            <div class="concept-card {{ 'completed' if concept.id in completed_ids }}" data-concept-id="{{ concept.id }}">
+                <h4>
+                    {{ concept.title }} 
+                    <span class="help-icon" data-concept="{{ concept.help_icon_id }}">?</span>
+                    {% if concept.id in completed_ids %}
+                    <span class="badge badge-success" style="float: right; font-size: 0.7rem;">✔ Visto</span>
+                    {% endif %}
+                </h4>
+                <p>{{ concept.description }}</p>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <!-- Pagination -->
+        {% if pagination.pages > 1 %}
+        <div class="pagination">
+            {% if pagination.has_prev %}
+            <a href="{{ url_for('main.conceptos', page=pagination.prev_num, search=search) }}" class="btn btn-secondary">Anterior</a>
+            {% endif %}
+            
+            {% for page_num in pagination.iter_pages() %}
+                {% if page_num %}
+                    {% if page_num == pagination.page %}
+                        <span class="btn btn-primary disabled">{{ page_num }}</span>
+                    {% else %}
+                        <a href="{{ url_for('main.conceptos', page=page_num, search=search) }}" class="btn btn-outline-primary">{{ page_num }}</a>
+                    {% endif %}
+                {% else %}
+                    <span class="pagination-ellipsis">...</span>
+                {% endif %}
+            {% endfor %}
+            
+            {% if pagination.has_next %}
+            <a href="{{ url_for('main.conceptos', page=pagination.next_num, search=search) }}" class="btn btn-secondary">Siguiente</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

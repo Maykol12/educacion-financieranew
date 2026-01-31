@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Precio y Margen - Herramientas{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <nav aria-label="breadcrumb" style="margin-bottom: 2rem;">
+            <ol style="display: flex; list-style: none; padding: 0; color: #666; font-size: 0.9rem;">
+                <li><a href="/simulador" style="color: #3498db; text-decoration: none;">Caja de Herramientas</a></li>
+                <li style="margin: 0 0.5rem;">/</li>
+                <li style="color: #2c3e50;">Precio y Margen</li>
+            </ol>
+        </nav>
+
+        <div class="tool-card">
+            <div class="tool-header">
+                <i class="fas fa-tag"></i>
+                <div>
+                    <h2>Calculadora de Precio Sugerido</h2>
+                    <p>Encuentra el precio de venta ideal basado en tus costos y el margen que deseas ganar.</p>
+                </div>
+            </div>
+
+            <div class="tool-grid">
+                <div class="tool-form">
+                    <div class="form-group">
+                        <label>Costo Unitario ($)</label>
+                        <input type="number" id="unitCost" placeholder="Ej: 5000" class="input-light">
+                        <small>¿Cuánto te cuesta producir o comprar una unidad?</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Margen Deseado (%)</label>
+                        <input type="number" id="desiredMargin" placeholder="Ej: 30" class="input-light">
+                        <small>Porcentaje que quieres que sea utilidad sobre el precio final.</small>
+                    </div>
+                    <button id="calculateBtn" class="btn-primary w-100">Calcular Precio Sugerido</button>
+                    
+                    <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px dashed #ddd;">
+                        <p style="font-size: 0.85rem; color: #666;"><i class="fas fa-lightbulb"></i> <strong>Tip:</strong> El margen promedio en retail suele ser del 20-30%, mientras que en servicios digitales puede superar el 70%.</p>
+                    </div>
+                </div>
+
+                <div class="tool-result-panel" id="resultPanel" style="display: none;">
+                    <div class="result-card secondary">
+                        <span class="result-label">Precio de Venta Sugerido</span>
+                        <h3 id="priceResult" class="result-value">--</h3>
+                        <p class="result-explanation">Para ganar un <strong id="marginCheck">--</strong>% sobre el precio, este debe ser tu valor de venta.</p>
+                    </div>
+                    
+                    <div class="breakdown-card">
+                        <h4>Desglose del Precio</h4>
+                        <div class="breakdown-item">
+                            <span>Utilidad por unidad:</span>
+                            <strong id="profitUnit" style="color: #27ae60;">--</strong>
+                        </div>
+                        <div class="breakdown-item">
+                            <span>Markup (sobre costo):</span>
+                            <strong id="markupResult">--</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<style>
+    .tool-card { background: white; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); padding: 2.5rem; }
+    .tool-header { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 2.5rem; border-bottom: 1px solid #eee; padding-bottom: 1.5rem; }
+    .tool-header i { font-size: 2.5rem; color: #3498db; }
+    .tool-header h2 { margin: 0; color: #2c3e50; }
+    .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
+    @media (max-width: 768px) { .tool-grid { grid-template-columns: 1fr; } }
+    
+    .form-group { margin-bottom: 1.5rem; }
+    .form-group label { display: block; font-weight: 600; color: #2c3e50; margin-bottom: 0.5rem; }
+    .form-group small { color: #7f8c8d; }
+    .input-light { width: 100%; padding: 0.8rem; border: 1px solid #ddd; border-radius: 8px; font-size: 1rem; }
+    
+    .result-card.secondary { background: #fdfef0; border: 2px solid #f1c40f; border-radius: 12px; padding: 2rem; text-align: center; }
+    .result-card.secondary .result-label { color: #f39c12; }
+    .result-value { font-size: 2.2rem; color: #2c3e50; margin: 0.5rem 0; }
+    
+    .breakdown-card { margin-top: 1.5rem; background: #fafafa; border-radius: 8px; padding: 1.2rem; }
+    .breakdown-card h4 { margin: 0 0 1rem 0; font-size: 1rem; color: #2c3e50; }
+    .breakdown-item { display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.95rem; }
+</style>
+
+<script>
+document.getElementById('calculateBtn').addEventListener('click', async () => {
+    const cost = parseFloat(document.getElementById('unitCost').value);
+    const margin = parseFloat(document.getElementById('desiredMargin').value);
+
+    const response = await fetch('/calculate/quick', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            tool: 'margen-precio',
+            cost: cost,
+            margin: margin
+        })
+    });
+
+    const result = await response.json();
+    if (result.suggestedPrice) {
+        document.getElementById('resultPanel').style.display = 'block';
+        const price = result.suggestedPrice;
+        document.getElementById('priceResult').innerText = typeof price === 'number' ? '$' + price.toLocaleString() : price;
+        document.getElementById('marginCheck').innerText = margin;
+        
+        if (typeof price === 'number') {
+            const profitValue = price - cost;
+            const markup = ((price / cost) - 1) * 100;
+            document.getElementById('profitUnit').innerText = '$' + profitValue.toLocaleString();
+            document.getElementById('markupResult').innerText = markup.toFixed(1) + '%';
+        }
+    }
+});
+</script>
+{% endblock %}

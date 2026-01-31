@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}Simulador de Crédito - Simulador Financiero{% endblock %}
+
+{% block extra_head %}
+<!-- Libraries required by script.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+    /* Tool Card Layout */
+    .tool-card { background: white; border-radius: 15px; box-shadow: 0 4px 25px rgba(0,0,0,0.06); padding: 2.5rem; margin-bottom: 3rem; }
+    .tool-header { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 2.5rem; border-bottom: 1px solid #f0f0f0; padding-bottom: 1.5rem; }
+    .tool-header i { font-size: 2.5rem; color: #3498db; }
+    .tool-header h2 { margin: 0; color: #2c3e50; font-size: 1.8rem; font-weight: 700; }
+    .tool-header p { margin: 5px 0 0 0; color: #7f8c8d; font-size: 1rem; }
+    
+    .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5rem; align-items: start; }
+    @media (max-width: 1024px) { .tool-grid { grid-template-columns: 1fr; gap: 2rem; } }
+    
+    /* Form Elements Consistency */
+    .form-group { margin-bottom: 1.5rem; }
+    .form-group label { display: block; font-weight: 600; color: #34495e; margin-bottom: 0.6rem; font-size: 0.95rem; }
+    .input-light { width: 100%; padding: 0.8rem 1rem; border: 1px solid #dcdde1; border-radius: 8px; font-size: 1rem; color: #2f3640; transition: all 0.2s; }
+    .input-light:focus { border-color: #3498db; outline: none; box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1); }
+    
+    .error-message { color: #e84118; font-size: 0.8rem; margin-top: 0.4rem; font-weight: 500; }
+    .help-icon { cursor: help; color: #3498db; margin-left: 5px; font-size: 0.8rem; }
+    
+    .btn-small { padding: 0.6rem 1rem; font-size: 0.85rem; border-radius: 6px; cursor: pointer; border: 1px solid #dcdde1; background: white; transition: all 0.2s; }
+    .btn-small:hover { background: #f5f6fa; border-color: #3498db; color: #3498db; }
+    .w-100 { width: 100%; }
+
+    /* Results expansion */
+    .results-grid { display: grid; grid-template-columns: 1fr; gap: 2rem; }
+    .result-item.full-width { grid-column: 1 / -1; }
+    
+    /* Results Table */
+    .results-table th { font-weight: bold; border-bottom: 2px solid #2980b9; }
+</style>
+{% endblock %}
+
+{% block breadcrumb %}
+<div class="breadcrumb">
+    <div class="container">
+        <a href="/">Inicio</a> <span class="separator">/</span> <a href="/simulador">Simuladores</a> <span class="separator">/</span> <span class="current">Crédito Bancario</span>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+
+        <div class="tool-card">
+            <div class="tool-header">
+                <i class="fas fa-hand-holding-dollar"></i>
+                <div>
+                    <h2>Simulador de Crédito Bancario</h2>
+                    <p>Calcula cuotas, intereses y tabla de amortización para tu crédito.</p>
+                </div>
+            </div>
+
+            <div class="tool-grid">
+                <!-- Left Column: Form -->
+                <div class="tool-form">
+                    <form id="credit-only-form" style="box-shadow: none; border: none; padding: 0;">
+                        <div class="form-group">
+                            <label for="monto">Monto a Solicitar ($): <span class="help-icon" data-concept="credito-monto">?</span></label>
+                            <input type="number" id="monto" name="monto" class="input-light" required min="1" step="any" placeholder="Ej: 5000000">
+                            <div id="error-monto" class="error-message"></div>
+                        </div>
+                        <div class="form-group">
+                            <label for="tasa">Tasa Anual (%): <span class="help-icon" data-concept="credito-tasa">?</span></label>
+                            <input type="number" id="tasa" name="tasa" class="input-light" required min="0" step="0.1" value="15">
+                            <div id="error-tasa" class="error-message"></div>
+                        </div>
+                        <div class="form-group">
+                            <label for="plazo">Plazo (Meses): <span class="help-icon" data-concept="credito-plazo">?</span></label>
+                            <input type="number" id="plazo" name="plazo" class="input-light" required min="1" step="1" value="12">
+                            <div id="error-plazo" class="error-message"></div>
+                        </div>
+                        <div class="form-group">
+                            <label for="tipo-amortizacion">Tipo de Amortización: <span class="help-icon" data-concept="credito-amortizacion">?</span></label>
+                            <select id="tipo-amortizacion" name="tipo-amortizacion" class="input-light" required>
+                                <option value="francesa" selected>Francesa (Cuota Fija)</option>
+                                <option value="alemana">Alemana (Abono Fijo a Capital)</option>
+                            </select>
+                            <div id="error-tipo-amortizacion" class="error-message"></div>
+                        </div>
+                        
+                        <div class="form-actions main-actions" style="margin-top: 2rem; display: flex; gap: 1rem;">
+                            <button type="submit" class="btn-primary" style="flex: 1;">
+                                <i class="fas fa-calculator"></i> Calcular Cuota
+                            </button>
+                            <button type="reset" id="clear-credit" class="btn-secondary">
+                                <i class="fas fa-eraser"></i> Limpiar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Right Column: Results -->
+                <div class="tool-result-panel" id="result-panel">
+                    <div id="credit-results" class="results" style="display: none; border: none; box-shadow: none; padding: 0;">
+                        <h4 style="margin-bottom: 2rem;">Resultados del Crédito</h4>
+                        <div class="alert-dashboard">
+                            <div class="alert-card alert-saludable">
+                                <small>Cuota Mensual</small>
+                                <div id="res-cuota" style="font-size: 1.5rem;">$0.00</div>
+                                <small>Estimado Fijo</small>
+                            </div>
+                            <div class="alert-card alert-normal">
+                                <small>Total a Pagar</small>
+                                <div id="res-total" style="font-size: 1.5rem;">$0.00</div>
+                                <small>Capital + Intereses</small>
+                            </div>
+                            <div class="alert-card alert-critico">
+                                <small>Total Intereses</small>
+                                <div id="res-intereses" style="font-size: 1.5rem;">$0.00</div>
+                                <small>Costo del Dinero</small>
+                            </div>
+                        </div>
+
+                        <div class="amortization-table-container" style="margin-top: 2.5rem;">
+                            <h5 style="color: #2c3e50; margin-bottom: 1rem;"><i class="fas fa-list-ol"></i> Tabla de Amortización Mensual</h5>
+                            <div class="table-responsive">
+                                <table id="amortization-table" class="results-table">
+                                    <thead style="background: #3498db; color: white;">
+                                        <tr>
+                                            <th style="padding: 10px; text-align: center;">Mes</th>
+                                            <th style="padding: 10px; text-align: right;">Saldo Inicial</th>
+                                            <th style="padding: 10px; text-align: right;">Cuota</th>
+                                            <th style="padding: 10px; text-align: right;">Interés</th>
+                                            <th style="padding: 10px; text-align: right;">Abono Capital</th>
+                                            <th style="padding: 10px; text-align: right;">Saldo Final</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Placeholder message -->
+                    <div id="initial-state-msg" style="text-align: center; color: #bdc3c7; margin-top: 5rem; padding: 2rem;">
+                        <i class="fas fa-chart-pie" style="font-size: 4rem; margin-bottom: 1.5rem; opacity: 0.2;"></i>
+                        <h4 style="color: #95a5a6; margin-bottom: 0.5rem;">Esperando Datos</h4>
+                        <p>Completa el formulario y presiona <strong>Calcular Cuota</strong> para generar el análisis.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/simulador_credito.js') }}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Hide/Show initial message based on results visibility
+        const resultsDiv = document.getElementById('credit-results');
+        const initialMsg = document.getElementById('initial-state-msg');
+        
+        if (resultsDiv && initialMsg) {
+            const observer = new MutationObserver((mutations) => {
+                mutations.forEach((mutation) => {
+                    if (mutation.attributeName === 'style') {
+                        if (resultsDiv.style.display !== 'none' && resultsDiv.style.display !== '') {
+                            initialMsg.style.display = 'none';
+                        } else {
+                            initialMsg.style.display = 'block';
+                        }
+                    }
+                });
+            });
+
+            observer.observe(resultsDiv, { attributes: true, attributeFilter: ['style'] });
+        }
+    });
+</script>
+{% endblock %}

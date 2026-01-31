@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Punto de Equilibrio - Herramientas{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <nav aria-label="breadcrumb" style="margin-bottom: 2rem;">
+            <ol style="display: flex; list-style: none; padding: 0; color: #666; font-size: 0.9rem;">
+                <li><a href="/simulador" style="color: #3498db; text-decoration: none;">Caja de Herramientas</a></li>
+                <li style="margin: 0 0.5rem;">/</li>
+                <li style="color: #2c3e50;">Punto de Equilibrio</li>
+            </ol>
+        </nav>
+
+        <div class="tool-card">
+            <div class="tool-header">
+                <i class="fas fa-balance-scale"></i>
+                <div>
+                    <h2>Calculadora de Punto de Equilibrio</h2>
+                    <p>Descubre el nivel de ventas necesario para que tu negocio sea autosustentable.</p>
+                </div>
+            </div>
+
+            <div class="tool-grid">
+                <div class="tool-form">
+                    <div class="form-group">
+                        <label>Costos Fijos Totales ($)</label>
+                        <input type="number" id="fixedCosts" placeholder="Ej: 2000000" class="input-light">
+                        <small>Arriendo, servicios, nómina base, suscripciones.</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Ingresos Actuales ($)</label>
+                        <input type="number" id="income" placeholder="Ej: 5000000" class="input-light">
+                        <small>Ventas totales del periodo evaluado.</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Costos Variables Totales ($)</label>
+                        <input type="number" id="variableCosts" placeholder="Ej: 3000000" class="input-light">
+                        <small>Materia prima, insumos, comisiones de venta.</small>
+                    </div>
+                    <button id="calculateBtn" class="btn-primary w-100">Calcular Punto de Equilibrio</button>
+                </div>
+
+                <div class="tool-result-panel" id="resultPanel" style="display: none;">
+                    <div class="result-card">
+                        <span class="result-label">Ventas de Equilibrio</span>
+                        <h3 id="beResult" class="result-value">--</h3>
+                        <p class="result-explanation">Con este monto de ventas, tu utilidad será $0. A partir de aquí, cada peso adicional es ganancia neta.</p>
+                    </div>
+                    <div id="statusAlert" class="status-alert">
+                        <i class="fas fa-info-circle"></i>
+                        <span id="statusText">Calcula para ver el diagnóstico.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<style>
+    .tool-card { background: white; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); padding: 2.5rem; }
+    .tool-header { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 2.5rem; border-bottom: 1px solid #eee; padding-bottom: 1.5rem; }
+    .tool-header i { font-size: 2.5rem; color: #3498db; }
+    .tool-header h2 { margin: 0; color: #2c3e50; }
+    .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
+    @media (max-width: 768px) { .tool-grid { grid-template-columns: 1fr; } }
+    
+    .form-group { margin-bottom: 1.5rem; }
+    .form-group label { display: block; font-weight: 600; color: #2c3e50; margin-bottom: 0.5rem; }
+    .form-group small { color: #7f8c8d; }
+    .input-light { width: 100%; padding: 0.8rem; border: 1px solid #ddd; border-radius: 8px; font-size: 1rem; }
+    
+    .result-card { background: #f0f7ff; border: 2px solid #3498db; border-radius: 12px; padding: 2rem; text-align: center; }
+    .result-label { font-size: 0.9rem; color: #3498db; font-weight: bold; text-transform: uppercase; track-spacing: 1px; }
+    .result-value { font-size: 2.2rem; color: #2c3e50; margin: 0.5rem 0; }
+    .result-explanation { font-size: 0.9rem; color: #555; line-height: 1.5; }
+    
+    .status-alert { margin-top: 1.5rem; padding: 1rem; border-radius: 8px; display: flex; align-items: center; gap: 1rem; font-size: 0.9rem; }
+    .status-alert.healthy { background: #e8f5e9; color: #2e7d32; }
+    .status-alert.warning { background: #fff3e0; color: #ef6c00; }
+</style>
+
+<script>
+document.getElementById('calculateBtn').addEventListener('click', async () => {
+    const data = {
+        tool: 'punto-equilibrio',
+        fixedCosts: document.getElementById('fixedCosts').value,
+        variableCosts: document.getElementById('variableCosts').value,
+        income: document.getElementById('income').value
+    };
+
+    const response = await fetch('/calculate/quick', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    });
+
+    const result = await response.json();
+    if (result.breakEven) {
+        document.getElementById('resultPanel').style.display = 'block';
+        const be = result.breakEven;
+        document.getElementById('beResult').innerText = typeof be === 'number' ? '$' + be.toLocaleString() : be;
+        
+        const statusAlert = document.getElementById('statusAlert');
+        const statusText = document.getElementById('statusText');
+        const currentIncome = parseFloat(data.income);
+
+        if (be !== 'N/A' && currentIncome >= be) {
+            statusAlert.className = 'status-alert healthy';
+            statusText.innerText = '¡Felicidades! Estás por encima de tu punto de equilibrio.';
+        } else {
+            statusAlert.className = 'status-alert warning';
+            statusText.innerText = 'Atención: Estás operando por debajo del punto de equilibrio. Necesitas más ventas o reducir costos.';
+        }
+    }
+});
+</script>
+{% endblock %}
